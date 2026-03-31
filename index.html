@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>CrimeDB —  US Crime Statistics</title>
+
+<link rel="stylesheet" href="style.css"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.heat/0.2.0/leaflet-heat.js"></script>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div>
+      <div class="logo-text">CRIME<span style="color:var(--accent)">DB</span></div>
+      <div class="logo-sub">US Crime Statistics</div>
+    </div>
+  </div>
+  <div class="status-bar">
+    <div class="status-dot"></div>
+    <span>SYSTEM ONLINE</span>
+    <span id="clock" style="color:var(--text)"></span>
+    <div id="auth-badge" style="display:flex;align-items:center;gap:8px;margin-left:8px;padding-left:12px;border-left:1px solid var(--border2)">
+      <span id="auth-label" style="color:var(--text-dim)">NOT LOGGED IN</span>
+      <button id="auth-btn" class="btn btn-ghost btn-sm" onclick="openLoginModal()">LOGIN</button>
+    </div>
+  </div>
+</header>
+
+<div class="layout">
+  <nav>
+    <div class="nav-section">
+      <div class="nav-label">Navigation</div>
+      <div class="nav-item active" data-page="dashboard" onclick="navigate('dashboard')">
+        <span class="icon">◉</span> Dashboard
+      </div>
+      <div class="nav-item" data-page="victims" onclick="navigate('victims')">
+        <span class="icon">◉</span> Victims
+      </div>
+      <div class="nav-item" data-page="cases" onclick="navigate('cases')">
+        <span class="icon">◉</span> Cases
+      </div>
+      <div class="nav-item" data-page="reports" onclick="navigate('reports')">
+        <span class="icon">◉</span> Reports
+      </div>
+      <div class="nav-item" data-page="classifications" onclick="navigate('classifications')">
+        <span class="icon">◉</span> Classifications
+      </div>
+    </div>
+  </nav>
+
+  <main>
+
+    <!-- ── Dashboard ── -->
+    <div id="page-dashboard" class="page active">
+      <div class="section-header" style="margin-bottom:1.5rem">
+        <div class="section-title">INTELLIGENCE OVERVIEW</div>
+        <div class="section-tag">LIVE</div>
+      </div>
+
+      <div class="stats-grid" id="stats-grid">
+        <div class="stat-card">
+          <div class="stat-label">Total Victims</div>
+          <div class="stat-value" id="stat-victims">—</div>
+          <div class="stat-sub">Registered in system</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Total Cases</div>
+          <div class="stat-value" id="stat-cases">—</div>
+          <div class="stat-sub">On record</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Total Reports</div>
+          <div class="stat-value" id="stat-reports">—</div>
+          <div class="stat-sub">Filed to date</div>
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1rem">
+        <div class="table-wrap" style="padding:1.25rem">
+          <div class="sub-section-title">Case Status Breakdown</div>
+          <div id="status-list"><div class="loader">LOADING...</div></div>
+        </div>
+        <div class="table-wrap" style="padding:1.25rem">
+          <div class="sub-section-title">Top Crime Types</div>
+          <div id="top-crimes"><div class="loader">LOADING...</div></div>
+        </div>
+      </div>
+
+      <!-- Heatmap -->
+      <div class="table-wrap" style="padding:1.25rem">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem">
+          <div class="sub-section-title" style="margin-bottom:0">Crime Hotspot Map</div>
+          <div style="display:flex;align-items:center;gap:.75rem">
+            <span id="map-count" style="font-family:var(--mono);font-size:.7rem;color:var(--text-dim)"></span>
+            <button class="btn btn-ghost btn-sm" onclick="resetMapZoom()">⟳ RESET ZOOM</button>
+          </div>
+        </div>
+        <div style="display:flex;gap:1.25rem;margin-bottom:.75rem;flex-wrap:wrap">
+          <div style="display:flex;align-items:center;gap:6px;font-size:.75rem;color:var(--text-dim)">
+            <span style="width:12px;height:12px;border-radius:50%;background:#e74c3c;display:inline-block;box-shadow:0 0 6px #e74c3c"></span> High density
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;font-size:.75rem;color:var(--text-dim)">
+            <span style="width:12px;height:12px;border-radius:50%;background:#f39c12;display:inline-block;box-shadow:0 0 6px #f39c12"></span> Medium
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;font-size:.75rem;color:var(--text-dim)">
+            <span style="width:12px;height:12px;border-radius:50%;background:#2ecc71;display:inline-block;box-shadow:0 0 6px #2ecc71"></span> Low density
+          </div>
+        </div>
+        <div id="crime-map" style="height:480px;border-radius:6px;overflow:hidden;border:1px solid var(--border)"></div>
+      </div>
+
+      <!-- ── Charts Row 1: Crimes by Area + Crime Trend ── -->
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-top:1rem">
+        <div class="table-wrap" style="padding:1.25rem">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem">
+            <div class="sub-section-title" style="margin-bottom:0">Crimes by Area</div>
+            <span style="font-family:var(--mono);font-size:.65rem;color:var(--text-dim)">TOP 20</span>
+          </div>
+          <div style="position:relative;height:280px">
+            <canvas id="chart-area"></canvas>
+          </div>
+        </div>
+        <div class="table-wrap" style="padding:1.25rem">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem">
+            <div class="sub-section-title" style="margin-bottom:0">Crime Trend over Time</div>
+            <span style="font-family:var(--mono);font-size:.65rem;color:var(--text-dim)">MONTHLY</span>
+          </div>
+          <div style="position:relative;height:280px">
+            <canvas id="chart-trend"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── Charts Row 2: Victim Age Distribution ── -->
+      <div style="margin-top:1rem">
+        <div class="table-wrap" style="padding:1.25rem">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem">
+            <div class="sub-section-title" style="margin-bottom:0">Victim Age Distribution</div>
+            <span style="font-family:var(--mono);font-size:.65rem;color:var(--text-dim)">ALL VICTIMS</span>
+          </div>
+          <div style="position:relative;height:260px">
+            <canvas id="chart-age"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Victims ── -->
+    <div id="page-victims" class="page">
+      <div class="section-header">
+        <div class="section-title">VICTIM RECORDS</div>
+        <div class="section-tag">QUERY</div>
+        <button id="btn-add-victim" class="btn btn-primary btn-sm admin-only" style="margin-left:auto">+ ADD VICTIM</button>
+      </div>
+      <div class="search-row">
+        <div class="search-input-wrap">
+          <span class="search-icon">⌕</span>
+          <input type="text" id="victim-search" placeholder="Search by ID, descent, sex..." onkeydown="if(event.key==='Enter')searchVictims()"/>
+        </div>
+        <button class="btn btn-primary" onclick="searchVictims()">SEARCH</button>
+        <button class="btn btn-ghost" onclick="document.getElementById('victim-search').value='';searchVictims()">CLEAR</button>
+      </div>
+      <div id="victim-error"></div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Victim ID</th>
+              <th>Age</th>
+              <th>Sex</th>
+              <th>Descent</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="victim-tbody">
+            <tr><td colspan="5"><div class="loader">AWAITING QUERY...</div></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ── Cases ── -->
+    <div id="page-cases" class="page">
+      <div class="section-header">
+        <div class="section-title">CASE FILES</div>
+        <div class="section-tag">QUERY</div>
+        <button class="btn btn-primary btn-sm" style="margin-left:auto" onclick="openAddModal('case')" id="btn-add-case" class="btn btn-primary btn-sm admin-only" style="margin-left:auto">+ ADD CASE</button>
+      </div>
+      <div class="search-row">
+        <div class="search-input-wrap">
+          <span class="search-icon">⌕</span>
+          <input type="text" id="case-search" placeholder="Search by case ID, crime, motivation..." onkeydown="if(event.key==='Enter')searchCases()"/>
+        </div>
+        <button class="btn btn-primary" onclick="searchCases()">SEARCH</button>
+        <button class="btn btn-ghost" onclick="document.getElementById('case-search').value='';searchCases()">CLEAR</button>
+      </div>
+      <div id="case-error"></div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Case ID</th>
+              <th>Crime Type</th>
+              <th>Area</th>
+              <th>Status</th>
+              <th>Motivation</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="case-tbody">
+            <tr><td colspan="6"><div class="loader">AWAITING QUERY...</div></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ── Reports ── -->
+    <div id="page-reports" class="page">
+      <div class="section-header">
+        <div class="section-title">INCIDENT REPORTS</div>
+        <div class="section-tag">QUERY</div>
+        <button class="btn btn-primary btn-sm" style="margin-left:auto" onclick="openAddModal('report')" id="btn-add-report" class="btn btn-primary btn-sm admin-only" style="margin-left:auto">+ ADD REPORT</button>
+      </div>
+      <div class="search-row">
+        <div class="search-input-wrap">
+          <span class="search-icon">⌕</span>
+          <input type="text" id="report-search" placeholder="Search by report ID or district..." onkeydown="if(event.key==='Enter')searchReports()"/>
+        </div>
+        <button class="btn btn-primary" onclick="searchReports()">SEARCH</button>
+        <button class="btn btn-ghost" onclick="document.getElementById('report-search').value='';searchReports()">CLEAR</button>
+      </div>
+      <div id="report-error"></div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Report ID</th>
+              <th>Case ID</th>
+              <th>District</th>
+              <th>Time Filed</th>
+              <th>Crime Type</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="report-tbody">
+            <tr><td colspan="6"><div class="loader">AWAITING QUERY...</div></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ── Classifications ── -->
+    <div id="page-classifications" class="page">
+      <div class="section-header">
+        <div class="section-title">CRIME CLASSIFICATIONS</div>
+        <div class="section-tag">REFERENCE</div>
+      </div>
+      <div class="search-row">
+        <div class="search-input-wrap">
+          <span class="search-icon">⌕</span>
+          <input type="text" id="class-search" placeholder="Search by description or code..." onkeydown="if(event.key==='Enter')searchClassifications()"/>
+        </div>
+        <button class="btn btn-primary" onclick="searchClassifications()">SEARCH</button>
+        <button class="btn btn-ghost" onclick="document.getElementById('class-search').value='';searchClassifications()">CLEAR</button>
+      </div>
+      <div id="class-error"></div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Class ID</th>
+              <th>Code</th>
+              <th>Part</th>
+              <th>Description</th>
+            </tr>
+          </thead>
+          <tbody id="class-tbody">
+            <tr><td colspan="4"><div class="loader">AWAITING QUERY...</div></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- ── Detail Panel ── -->
+<div class="modal-overlay" id="detail-overlay" onclick="closePanel(event)">
+  <div class="detail-panel" id="detail-panel">
+    <div class="panel-header">
+      <div>
+        <div class="panel-title" id="panel-title">RECORD DETAIL</div>
+        <div class="panel-id" id="panel-id"></div>
+      </div>
+      <button class="close-btn" onclick="closeDetailPanel()">✕</button>
+    </div>
+    <div class="panel-body" id="panel-body">
+      <div class="loader">RETRIEVING DATA...</div>
+    </div>
+  </div>
+</div>
+
+<script src="main.js"></script>
+
+<!-- ── Add Record Modal ── -->
+<div class="modal-overlay" id="add-modal" onclick="closeAddModal(event)">
+  <div class="add-panel">
+    <div class="panel-header">
+      <div>
+        <div class="panel-title">ADD NEW RECORD</div>
+        <div class="panel-id" id="add-modal-subtitle">Select a record type below</div>
+      </div>
+      <button class="close-btn" onclick="document.getElementById('add-modal').classList.remove('open')">✕</button>
+    </div>
+
+    <!-- Tab switcher -->
+    <div style="display:flex;border-bottom:1px solid var(--border);background:var(--surface2)">
+      <button class="add-tab active" data-tab="victim" onclick="switchAddTab('victim')">◉ VICTIM</button>
+      <button class="add-tab" data-tab="case"   onclick="switchAddTab('case')">◉ CASE</button>
+      <button class="add-tab" data-tab="report" onclick="switchAddTab('report')">◉ REPORT</button>
+    </div>
+
+    <div class="panel-body">
+      <div id="add-feedback"></div>
+
+      <!-- ── Victim Form ── -->
+      <div id="tab-victim" class="add-form-section">
+        <div class="field-grid">
+          <div class="field full">
+            <div class="field-label">Victim ID <span style="color:var(--red)">*</span></div>
+            <input type="number" id="v-victim_id" placeholder="e.g. 10023"/>
+          </div>
+          <div class="field">
+            <div class="field-label">Age <span style="color:var(--red)">*</span></div>
+            <input type="number" id="v-age" placeholder="e.g. 34" min="0" max="120"/>
+          </div>
+          <div class="field">
+            <div class="field-label">Sex <span style="color:var(--red)">*</span></div>
+            <select id="v-sex">
+              <option value="">— Select —</option>
+              <option value="M">Male (M)</option>
+              <option value="F">Female (F)</option>
+              <option value="X">Non-binary (X)</option>
+            </select>
+          </div>
+          <div class="field full">
+            <div class="field-label">Descent <span style="color:var(--red)">*</span></div>
+            <select id="v-descent">
+              <option value="">— Select —</option>
+              <option value="A">Asian (A)</option>
+              <option value="B">Black (B)</option>
+              <option value="C">Chinese (C)</option>
+              <option value="D">Cambodian (D)</option>
+              <option value="F">Filipino (F)</option>
+              <option value="G">Guamanian (G)</option>
+              <option value="H">Hispanic/Latin (H)</option>
+              <option value="I">American Indian (I)</option>
+              <option value="J">Japanese (J)</option>
+              <option value="K">Korean (K)</option>
+              <option value="L">Laotian (L)</option>
+              <option value="O">Other (O)</option>
+              <option value="P">Pacific Islander (P)</option>
+              <option value="S">Samoan (S)</option>
+              <option value="U">Hawaiian (U)</option>
+              <option value="V">Vietnamese (V)</option>
+              <option value="W">White (W)</option>
+              <option value="X">Unknown (X)</option>
+              <option value="Z">Asian Indian (Z)</option>
+            </select>
+          </div>
+        </div>
+        <button class="btn btn-primary" style="width:100%" onclick="submitVictim()">+ ADD VICTIM</button>
+      </div>
+
+      <!-- ── Case Form ── -->
+      <div id="tab-case" class="add-form-section" style="display:none">
+        <div class="field-grid">
+          <div class="field">
+            <div class="field-label">Case ID <span style="color:var(--red)">*</span></div>
+            <input type="number" id="c-case_id" placeholder="e.g. 220101001"/>
+          </div>
+          <div class="field">
+            <div class="field-label">Area Code <span style="color:var(--red)">*</span></div>
+            <input type="text" id="c-area_code" placeholder="e.g. 0110"/>
+          </div>
+          <div class="field">
+            <div class="field-label">Status <span style="color:var(--red)">*</span></div>
+            <select id="c-status">
+              <option value="">— Select —</option>
+              <option value="IC">IC — Invest Cont</option>
+              <option value="AA">AA — Adult Arrest</option>
+              <option value="AO">AO — Adult Other</option>
+              <option value="JA">JA — Juvenile Arrest</option>
+              <option value="JO">JO — Juvenile Other</option>
+            </select>
+          </div>
+          <div class="field">
+            <div class="field-label">Time</div>
+            <input type="text" id="c-time" placeholder="e.g. 1430"/>
+          </div>
+          <div class="field full">
+            <div class="field-label">Motivation</div>
+            <input type="text" id="c-motivation" placeholder="e.g. Robbery"/>
+          </div>
+          <div class="field">
+            <div class="field-label">Latitude</div>
+            <input type="number" id="c-latitude" placeholder="e.g. 34.0195" step="any"/>
+          </div>
+          <div class="field">
+            <div class="field-label">Longitude</div>
+            <input type="number" id="c-longitude" placeholder="e.g. -118.4912" step="any"/>
+          </div>
+          <div class="field">
+            <div class="field-label">Classification ID</div>
+            <input type="number" id="c-class_id" placeholder="e.g. 510"/>
+          </div>
+          <div class="field">
+            <div class="field-label">Link Victim ID</div>
+            <input type="number" id="c-victim_id" placeholder="Optional"/>
+          </div>
+        </div>
+        <button class="btn btn-primary" style="width:100%" onclick="submitCase()">+ ADD CASE</button>
+      </div>
+
+      <!-- ── Report Form ── -->
+      <div id="tab-report" class="add-form-section" style="display:none">
+        <div class="field-grid">
+          <div class="field">
+            <div class="field-label">Report ID <span style="color:var(--red)">*</span></div>
+            <input type="number" id="r-report_id" placeholder="e.g. 30012"/>
+          </div>
+          <div class="field">
+            <div class="field-label">Case ID <span style="color:var(--red)">*</span></div>
+            <input type="number" id="r-case_id" placeholder="e.g. 220101001"/>
+          </div>
+          <div class="field full">
+            <div class="field-label">District <span style="color:var(--red)">*</span></div>
+            <input type="text" id="r-district" placeholder="e.g. Central"/>
+          </div>
+          <div class="field full">
+            <div class="field-label">Time Filed</div>
+            <input type="text" id="r-time" placeholder="e.g. 01/15/2023"/>
+          </div>
+        </div>
+        <button class="btn btn-primary" style="width:100%" onclick="submitReport()">+ ADD REPORT</button>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+
+<!-- ── Login Modal ── -->
+<div class="modal-overlay" id="login-modal" onclick="closeLoginModal(event)" style="justify-content:center;align-items:center">
+  <div class="login-panel">
+    <div style="text-align:center;margin-bottom:1.5rem">
+      <div style="font-family:var(--display);font-size:2rem;font-weight:900;color:var(--text-bright);letter-spacing:.1em">
+        CRIME<span style="color:var(--accent)">DB</span>
+      </div>
+      <div style="font-family:var(--mono);font-size:.65rem;color:var(--text-dim);letter-spacing:.3em;margin-top:4px">
+        ADMIN ACCESS
+      </div>
+    </div>
+
+    <div id="login-error" style="display:none" class="error-box" style="margin-bottom:1rem"></div>
+
+    <div class="field" style="margin-bottom:.75rem">
+      <div class="field-label">Username</div>
+      <input type="text" id="login-username" placeholder="Enter username"
+        onkeydown="if(event.key==='Enter')document.getElementById('login-password').focus()"/>
+    </div>
+    <div class="field" style="margin-bottom:1.25rem">
+      <div class="field-label">Password</div>
+      <input type="password" id="login-password" placeholder="Enter password"
+        onkeydown="if(event.key==='Enter')submitLogin()"/>
+    </div>
+
+    <button class="btn btn-primary" style="width:100%;font-size:1rem" onclick="submitLogin()">
+      SIGN IN →
+    </button>
+
+    <div style="text-align:center;margin-top:1rem;font-family:var(--mono);font-size:.65rem;color:var(--text-dim)">
+      Viewers can browse without logging in.<br>Login required to add or edit records.
+    </div>
+  </div>
+</div>
+
+</body>
+</html>
