@@ -1,65 +1,46 @@
 # CrimeDB — Case Intelligence System
 
-A full-stack crime database web app with Flask backend and a dark investigative-themed frontend.
+A full-stack crime database web app with a Java (Javalin) backend, MySQL database, and a dark investigative-themed frontend.
 
 ## Project Structure
 
 ```
-crime_app/
-├── app.py           ← Flask backend (REST API)
-├── index.html       ← Frontend (open directly in browser)
-├── requirements.txt ← Python dependencies
+project_v2/
+├── backend/                  ← Java (Javalin) Maven Project
+│   ├── pom.xml
+│   └── src/main/java/org/crimedb/
+│       ├── App.java          ← Main Server and API Endpoints
+│       ├── ImportData.java   ← CSV to MySQL Importer Script
+│       └── Repository.java   ← JDBC Database Interaction
+├── frontend/                 ← Vanilla HTML/CSS/JS Application
+│   ├── index.html
+│   ├── style.css
+│   └── main.js
 └── README.md
 ```
 
-## Setup
+## Setup & Running
 
-### 1. Install Python dependencies
+### 1. Database Configuration
+Ensure MySQL is running on `localhost:3306` with the `crime_db` schema, stored procedures, and tables configured (via `backend/src/main/resources/` scripts).
+Update the default credentials (`root` / `passwd`) in `backend/src/main/java/org/crimedb/App.java`, `Repository.java`, and `ImportData.java` if needed.
 
+### 2. Import Data
+If you need to populate the database from the `crime_sample.csv`, run the importer script:
 ```bash
-pip install -r requirements.txt
+cd backend
+mvn clean compile exec:java -Dexec.mainClass="org.crimedb.ImportData"
 ```
 
-### 2. Configure your database
-
-Open `app.py` and update the `DB_CONFIG` block:
-
-```python
-DB_CONFIG = {
-    'host': 'localhost',
-    'user': 'root',
-    'password': 'YOUR_PASSWORD_HERE',   # ← set your MySQL password
-    'database': 'crime_db'
-}
-```
-
-### 3. Start the backend
-
+### 3. Start the Backend
 ```bash
-python app.py
+cd backend
+mvn exec:java -Dexec.mainClass="org.crimedb.App"
 ```
+The API and frontend are served simultaneously at **http://localhost:5000**.
 
-The API runs at **http://localhost:5000**
-
-### 4. Open the frontend
-
-Just open `index.html` in your browser (double-click or drag into Chrome/Firefox).
-
-No build step needed — it's plain HTML/CSS/JS.
-
----
-
-## API Endpoints
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| GET | `/api/stats` | Dashboard stats & top crimes |
-| GET | `/api/victims?search=` | List/search victims |
-| GET | `/api/victims/<id>` | Victim detail + their cases |
-| GET | `/api/cases?search=&status=` | List/search cases |
-| GET | `/api/cases/<id>` | Case detail + victims + reports |
-| GET | `/api/reports?search=&district=` | List/search reports |
-| GET | `/api/classifications?search=` | List/search classifications |
+### 4. Open the Application
+Navigate to `http://localhost:5000` in your browser.
 
 ---
 
@@ -70,4 +51,5 @@ No build step needed — it's plain HTML/CSS/JS.
 - **Cases** — search by ID, crime type, motivation; filter by status; click to see victims & reports
 - **Reports** — search by ID or district; click through to parent case
 - **Classifications** — browse/search all crime codes and descriptions
+- **Hotspots** — view mapping of crimes
 - **Slide-out detail panel** — click any row for a full record view with linked data

@@ -155,7 +155,7 @@
       <div class="section-header">
         <div class="section-title">VICTIM RECORDS</div>
         <div class="section-tag">QUERY</div>
-        <button id="btn-add-victim" class="btn btn-primary btn-sm admin-only" style="margin-left:auto">+ ADD VICTIM</button>
+        <button id="btn-add-victim" class="btn btn-primary btn-sm admin-only" style="margin-left:auto" onclick="openAddModal('victim')">+ ADD VICTIM</button>
       </div>
       <div class="search-row">
         <div class="search-input-wrap">
@@ -189,7 +189,7 @@
       <div class="section-header">
         <div class="section-title">CASE FILES</div>
         <div class="section-tag">QUERY</div>
-        <button class="btn btn-primary btn-sm" style="margin-left:auto" onclick="openAddModal('case')" id="btn-add-case" class="btn btn-primary btn-sm admin-only" style="margin-left:auto">+ ADD CASE</button>
+        <button id="btn-add-case" class="btn btn-primary btn-sm admin-only" style="margin-left:auto" onclick="openAddModal('case')">+ ADD CASE</button>
       </div>
       <div class="search-row">
         <div class="search-input-wrap">
@@ -224,7 +224,7 @@
       <div class="section-header">
         <div class="section-title">INCIDENT REPORTS</div>
         <div class="section-tag">QUERY</div>
-        <button class="btn btn-primary btn-sm" style="margin-left:auto" onclick="openAddModal('report')" id="btn-add-report" class="btn btn-primary btn-sm admin-only" style="margin-left:auto">+ ADD REPORT</button>
+        <button id="btn-add-report" class="btn btn-primary btn-sm admin-only" style="margin-left:auto" onclick="openAddModal('report')">+ ADD REPORT</button>
       </div>
       <div class="search-row">
         <div class="search-input-wrap">
@@ -401,7 +401,7 @@
           </div>
           <div class="field">
             <div class="field-label">Time</div>
-            <input type="text" id="c-time" placeholder="e.g. 1430"/>
+            <input type="text" id="c-time" placeholder="e.g. 2023-10-10 14:30:00"/>
           </div>
           <div class="field full">
             <div class="field-label">Motivation</div>
@@ -444,7 +444,7 @@
           </div>
           <div class="field full">
             <div class="field-label">Time Filed</div>
-            <input type="text" id="r-time" placeholder="e.g. 01/15/2023"/>
+            <input type="text" id="r-time" placeholder="e.g. 2023-01-15"/>
           </div>
         </div>
         <button class="btn btn-primary" style="width:100%" onclick="submitReport()">+ ADD REPORT</button>

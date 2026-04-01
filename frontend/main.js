@@ -778,6 +778,7 @@ async function submitVictim() {
     const res  = await fetch(`${API}/victims`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
       body: JSON.stringify(payload)
     });
     const data = await res.json();
@@ -812,6 +813,7 @@ async function submitCase() {
     const res  = await fetch(`${API}/cases`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
       body: JSON.stringify(payload)
     });
     const data = await res.json();
@@ -841,6 +843,7 @@ async function submitReport() {
     const res  = await fetch(`${API}/reports`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
       body: JSON.stringify(payload)
     });
     const data = await res.json();
@@ -949,22 +952,6 @@ async function checkAuthState() {
 const _origSubmitVictim = submitVictim;
 const _origSubmitCase   = submitCase;
 const _origSubmitReport = submitReport;
-
-// Intercept add modal open — redirect to login if not admin
-const _origOpenAddModal = openAddModal;
-window.openAddModal = function(tab) {
-  // check live session
-  fetch(`${API}/auth/me`, { credentials: 'include' })
-    .then(r => r.json())
-    .then(data => {
-      if (!data.logged_in || data.role !== 'admin') {
-        openLoginModal();
-        showToast('Please log in as admin to add records.');
-      } else {
-        _origOpenAddModal(tab);
-      }
-    });
-};
 
 function showToast(msg) {
   let toast = document.getElementById('toast');
